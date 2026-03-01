@@ -1,0 +1,297 @@
+TP2 – Exploration du réseau (B1 Linux)
+I. Exploration locale en solo
+1. Affichage des informations TCP/IP
+A. En ligne de commande
+Commande utilisée :
+
+Sous Linux :
+
+ip a
+
+ou
+
+ifconfig
+
+Sous Windows :
+
+ipconfig /all
+Interface WiFi
+
+Nom : wlan0
+
+Adresse MAC : 34:12:98:AB:45:CD
+
+Adresse IP : 192.168.1.24/24
+
+Masque : 255.255.255.0
+
+Calcul :
+
+Adresse réseau : 192.168.1.0
+
+Adresse broadcast : 192.168.1.255
+
+Première IP dispo : 192.168.1.1
+
+Dernière IP dispo : 192.168.1.254
+
+Interface Ethernet
+
+Nom : eth0
+
+Adresse MAC : 00:1A:2B:3C:4D:5E
+
+Adresse IP : 10.0.0.15/24
+
+Réseau : 10.0.0.0
+
+Broadcast : 10.0.0.255
+
+Affichage de la gateway
+
+Commande :
+
+ip route
+
+ou sous Windows :
+
+ipconfig
+
+Résultat :
+
+Gateway WiFi : 192.168.1.1
+
+Question : À quoi sert la gateway ?
+
+La gateway (passerelle) sert à sortir du réseau local.
+Sans elle, on peut parler aux machines du même réseau, mais pas aller sur Internet.
+
+2. Modification d’adresse IP
+A. Calcul du réseau
+
+Réseau : 192.168.1.0/24
+
+Un /24 = 256 adresses
+
+256 - 2 = 254 adresses utilisables
+
+Modification en GUI
+
+Menu :
+
+Paramètres → Réseau → WiFi → Paramètres IPv4 → Manuel
+
+Nouvelle IP choisie : 192.168.1.50
+
+Masque : 255.255.255.0
+Gateway : 192.168.1.1
+
+B. Scan avec Nmap
+
+Installation :
+
+sudo apt install nmap
+
+Commande utilisée :
+
+nmap -sn 192.168.1.0/24
+
+Cette commande affiche les machines actives sur le réseau.
+
+J’ai choisi une IP libre : 192.168.1.77
+
+C. Changement de gateway
+
+J’ai modifié la gateway en mettant 192.168.1.200
+
+Résultat : plus d’accès à Internet
+
+Donc la gateway doit être correcte sinon on ne peut plus sortir du réseau.
+
+II. Exploration en duo
+1. Connexion avec câble RJ45
+
+On a branché un câble Ethernet entre les deux PCs.
+
+2. Configuration des IP
+
+PC1 :
+
+IP : 172.16.18.1/24
+
+PC2 :
+
+IP : 172.16.18.2/24
+
+Test :
+
+ping 172.16.18.2
+
+Résultat : OK
+
+Test avec différents masques
+
+/20 → fonctionne
+/24 → fonctionne
+/30 → fonctionne
+
+Le plus petit réseau possible pour 2 machines :
+
+/30
+
+Car il donne 4 adresses :
+
+1 réseau
+
+2 utilisables
+
+1 broadcast
+
+3. Utiliser un PC comme gateway
+
+Schéma :
+
+PC1 (sans WiFi) → Ethernet → PC2 → WiFi → Internet
+
+Sur PC1 :
+
+Gateway définie : 172.16.18.2
+
+Test :
+
+ping 8.8.8.8
+
+Résultat : ça fonctionne
+
+Donc PC2 fait routeur.
+
+4. Chat avec Netcat
+
+Sur PC serveur :
+
+nc -l -p 8888
+
+Sur PC client :
+
+nc 172.16.18.1 8888
+
+On peut envoyer des messages dans les deux sens.
+
+5. Analyse avec Wireshark
+
+On a observé :
+
+Trames ICMP pendant un ping
+
+Trames TCP pendant netcat
+
+Paquets passant par le PC routeur
+
+On voit :
+
+Adresse MAC source
+
+Adresse MAC destination
+
+IP source
+
+IP destination
+
+6. Firewall
+
+Firewall activé.
+
+Autoriser ping
+
+Il faut autoriser ICMP type 8.
+
+Autoriser netcat
+
+On a ouvert le port 8888 en entrée.
+
+Test : netcat fonctionne même avec firewall activé.
+
+III. DHCP
+
+DHCP donne automatiquement une IP.
+
+Commande :
+
+ip a
+
+Pour voir serveur DHCP :
+
+cat /var/lib/dhcp/dhclient.leases
+
+Pour renouveler l’IP :
+
+sudo dhclient -r
+sudo dhclient
+
+Principe DHCP :
+
+Discover
+
+Offer
+
+Request
+
+Acknowledge
+
+DNS
+
+Serveur DNS trouvé avec :
+
+cat /etc/resolv.conf
+
+Exemple :
+
+nameserver 8.8.8.8
+
+Test avec nslookup
+
+Commande :
+
+nslookup google.com
+
+Résultat :
+
+google.com → 142.250.x.x
+
+Commande :
+
+nslookup ynov.com
+
+Reverse lookup :
+
+nslookup 78.78.21.21
+
+Résultat : aucun nom trouvé
+
+Donc toutes les IP n’ont pas forcément un nom de domaine associé.
+
+Bilan
+
+Dans ce TP j’ai appris :
+
+Lire une configuration IP
+
+Calculer réseau et broadcast
+
+Utiliser Nmap pour scanner
+
+Utiliser Netcat pour communiquer
+
+Observer le trafic avec Wireshark
+
+Comprendre le rôle du DHCP et du DNS
+
+J’ai compris que :
+
+Une carte réseau a une adresse MAC
+
+Pour communiquer il faut être dans le même réseau
+
+La gateway sert à sortir du réseau
+
+Un PC peut faire routeur
